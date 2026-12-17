@@ -13,7 +13,7 @@
       "name": "quality-router",
       "source": "./plugin",
       "description": "Route Claude Code tasks to the least expensive suitable worker, with consent-gated Fable and partial-usage reporting.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Min"
       },

@@ -1,6 +1,6 @@
 # Quality Router
 
-Quality-first Claude Code routing for subagent tasks. It uses the current task context instead of a separate classifier call, selects a bounded Haiku, Sonnet, or Opus worker, and asks before using Fable. It also provides a local dispatch report; the report clearly labels final-request token observations as partial.
+Quality-first Claude Code routing for subagent tasks. It uses the current task context instead of a separate classifier call, selects a bounded Haiku, Sonnet, or Opus worker, and blocks Fable agent calls behind an explicit approval prompt. It also provides a local dispatch report; the report clearly labels final-request token observations as partial.
 
 ## Install
 

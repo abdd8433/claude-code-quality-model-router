@@ -14,7 +14,7 @@ Choose the route before delegating. Do not call a separate model just to classif
 - **Quick worker (Haiku):** bounded, low-risk work with clear instructions: locate a symbol, summarize a short file, make a mechanical change, or answer a straightforward question from supplied context.
 - **Coding worker (Sonnet):** ordinary implementation, focused debugging, moderate research, or tasks needing a few dependent steps.
 - **Deep worker (Opus):** ambiguous requirements, architecture, difficult root-cause analysis, security-sensitive changes, broad refactors, or work where a wrong answer is expensive.
-- **Fable worker (Fable):** exceptionally long, open-ended autonomous work that is likely to benefit from sustained investigation and self-verification. Before selecting Fable, ask the user for explicit permission unless they have already approved Fable for the current scope. If permission is declined, not given, or unavailable, route to the Opus deep worker. Never launch Fable while awaiting an answer.
+- **Fable worker (Fable):** exceptionally long, open-ended autonomous work that is likely to benefit from sustained investigation and self-verification. Before selecting Fable, ask the user for explicit permission unless they have already approved Fable for the current scope. The plugin's PreToolUse guard also asks for approval before a Fable worker call, even if this skill was bypassed. If permission is declined, not given, or unavailable, route to the Opus deep worker. Never launch Fable while awaiting an answer.
 - **No delegation:** answer directly when the main session already has enough context and delegation would duplicate work or add handoff overhead.
 
 ## Stop before routing when overhead exceeds value

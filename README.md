@@ -45,7 +45,9 @@ claude plugin marketplace add abdd8433/claude-code-quality-model-router
 claude plugin install quality-router@min-model-router
 ```
 
-Then invoke `/quality-router:model-router` for routing and `/quality-router:model-router-stats` for the local report. The plugin bundles its agents, skills, and optional dispatch hook. The hook writes only dispatch metadata to `.claude/router-data/dispatches.jsonl`; it does not capture prompt or response text. Review the files before enabling hooks in any project.
+Then invoke `/quality-router:model-router` for routing and `/quality-router:model-router-stats` for the local report. The plugin bundles its agents, skills, a Fable approval guard, and an optional dispatch logger. The guard asks before any Fable agent call, including when the routing skill was bypassed. The logger writes only dispatch metadata to `.claude/router-data/dispatches.jsonl`; it does not capture prompt or response text. Review the files before enabling hooks in any project.
+
+To update after a new release, run `claude plugin update quality-router@min-model-router` from a terminal.
 
 The repository includes a marketplace manifest and plugin package. Claude Code documents plugins as installable bundles of skills, agents, hooks, and other components; see [plugin docs](https://code.claude.com/docs/en/plugins/overview).
 
@@ -63,9 +65,9 @@ Copy-Item -Recurse .\.claude\hooks <target-project>\.claude\hooks
 Copy-Item -Recurse .\.claude\scripts <target-project>\.claude\scripts
 ```
 
-To enable dispatch logging, merge the `PostToolUse` hook from `.claude/settings.json` into the target project's settings. Do not replace an existing settings file. Start a trusted Claude Code session in that project. Then invoke `/model-router` for routing and `/model-router-stats` for the local report.
+To enable the Fable approval guard and dispatch logging, merge both the `PreToolUse` and `PostToolUse` hooks from `.claude/settings.json` into the target project's settings. Do not replace an existing settings file. Start a trusted Claude Code session in that project. Then invoke `/model-router` for routing and `/model-router-stats` for the local report. If the Fable approval prompt is denied, route that task to the Opus worker.
 
-The model aliases `haiku`, `sonnet`, `opus`, and `fable` depend on the active Claude Code provider and account. Review custom agents and hooks before trusting a project.
+The model aliases `haiku`, `sonnet`, `opus`, and `fable` depend on the active Claude Code provider and account. If an alias is unavailable, check the provider's supported model list and move to the next suitable stronger tier; do not silently retry the same unavailable model. Review custom agents and hooks before trusting a project.
 
 ## Token reporting and limits
 
