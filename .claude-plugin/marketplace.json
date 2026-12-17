@@ -1,0 +1,26 @@
+{
+  "name": "min-model-router",
+  "owner": {
+    "name": "Min",
+    "email": "224832252+abdd8433@users.noreply.github.com"
+  },
+  "metadata": {
+    "description": "Quality-first Claude Code routing for token-efficient subagent work.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "quality-router",
+      "source": "./plugin",
+      "description": "Route Claude Code tasks to the least expensive suitable worker, with consent-gated Fable and partial-usage reporting.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Min"
+      },
+      "homepage": "https://github.com/abdd8433/claude-code-quality-model-router",
+      "repository": "https://github.com/abdd8433/claude-code-quality-model-router",
+      "license": "MIT",
+      "keywords": ["model-routing", "token-efficiency", "claude-code", "subagents"]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "quality-router",
+  "version": "0.1.0",
+  "description": "Quality-first Claude Code model routing for token-efficient subagent work, with explicit Fable consent.",
+  "author": {
+    "name": "Min"
+  },
+  "homepage": "https://github.com/abdd8433/claude-code-quality-model-router",
+  "repository": "https://github.com/abdd8433/claude-code-quality-model-router",
+  "license": "MIT",
+  "keywords": ["model-routing", "token-efficiency", "claude-code", "subagents"]
+}

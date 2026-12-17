@@ -36,7 +36,20 @@ flowchart TD
   J -->|Concrete failure| L[One targeted escalation]
 ```
 
-## Install into a Claude Code project
+## Install as a Claude Code plugin (recommended)
+
+In Claude Code, add this repository as a marketplace and install the plugin:
+
+```powershell
+claude plugin marketplace add abdd8433/claude-code-quality-model-router
+claude plugin install quality-router@min-model-router
+```
+
+Then invoke `/quality-router:model-router` for routing and `/quality-router:model-router-stats` for the local report. The plugin bundles its agents, skills, and optional dispatch hook. The hook writes only dispatch metadata to `.claude/router-data/dispatches.jsonl`; it does not capture prompt or response text. Review the files before enabling hooks in any project.
+
+The repository includes a marketplace manifest and plugin package. Claude Code documents plugins as installable bundles of skills, agents, hooks, and other components; see [plugin docs](https://code.claude.com/docs/en/plugins/overview).
+
+## Install manually into a Claude Code project
 
 Use a fresh project copy or inspect the files before merging them into an existing project. The included hook runs only after the project is trusted.
 
@@ -83,5 +96,5 @@ Fable is never an automatic next step. Ask the user for explicit approval for th
 
 ## License
 
-No license is included. Public visibility alone does not grant permission to reuse, modify, or redistribute this code. Add a license only when the repository owner chooses one.
+MIT. See [LICENSE](LICENSE).
 
