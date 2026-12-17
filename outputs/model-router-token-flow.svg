@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" role="img" aria-labelledby="title desc">
+  <title id="title">Adaptive model router: task flow and token accounting</title>
+  <desc id="desc">A diagram showing requests routed directly or to Haiku, Sonnet, Opus, or Fable workers. Fable requires explicit user approval; otherwise the task goes to Opus. A second panel explains where tokens are counted and the savings formula. Actual usage must be measured.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#536178"/></marker>
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#4769d8"/></marker>
+    <marker id="arrow-green" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#16835d"/></marker>
+    <style>
+      text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#182235}
+      .title{font-size:32px;font-weight:700;letter-spacing:-.5px}.subtitle{font-size:15px;fill:#536178}
+      .section{font-size:18px;font-weight:700}.label{font-size:14px;font-weight:650}.body{font-size:13px;fill:#39465b}.small{font-size:12px;fill:#536178}.tiny{font-size:11px;fill:#536178}
+      .panel{fill:#fff;stroke:#d9e0ea;stroke-width:1.5}.node{fill:#f7f9fc;stroke:#bac5d4;stroke-width:1.5}.blue{fill:#edf2ff;stroke:#748ce2}.green{fill:#eaf7f1;stroke:#59a987}.amber{fill:#fff5e5;stroke:#d6a54c}.rose{fill:#fff0ee;stroke:#dc8274}
+      .line{fill:none;stroke:#536178;stroke-width:2;marker-end:url(#arrow)}.lineblue{fill:none;stroke:#4769d8;stroke-width:2.3;marker-end:url(#arrow-blue)}.linegreen{fill:none;stroke:#16835d;stroke-width:2.3;marker-end:url(#arrow-green)}
+      .num{font-variant-numeric:tabular-nums;font-weight:700}
+    </style>
+  </defs>
+  <rect width="1600" height="1050" fill="#f3f6fa"/>
+  <text x="60" y="62" class="title">Adaptive model router</text>
+  <text x="60" y="90" class="subtitle">Where work goes, where tokens are spent, and how to prove savings</text>
+  <rect x="60" y="112" width="1480" height="46" rx="12" fill="#fff5e5" stroke="#e6c47d"/>
+  <text x="82" y="141" class="label" fill="#765014">Savings are not measured yet.</text>
+  <text x="300" y="141" class="body">Fill in usage from comparable runs; the diagram intentionally shows formulas instead of guessed numbers.</text>
+
+  <rect x="60" y="180" width="915" height="545" rx="18" class="panel"/>
+  <text x="88" y="218" class="section">1 · Request routing</text>
+  <text x="88" y="242" class="small">The current session classifies from context; no separate classifier call for ordinary tasks.</text>
+
+  <rect x="95" y="300" width="150" height="64" rx="12" class="node"/>
+  <text x="170" y="327" text-anchor="middle" class="label">Task arrives</text>
+  <text x="170" y="348" text-anchor="middle" class="small">goal + constraints</text>
+  <path d="M245 332H298" class="line"/>
+
+  <path d="M390 270L485 332L390 394L295 332Z" class="blue"/>
+  <text x="390" y="320" text-anchor="middle" class="label">Assess</text>
+  <text x="390" y="340" text-anchor="middle" class="small">difficulty, risk,</text>
+  <text x="390" y="357" text-anchor="middle" class="small">checkability</text>
+
+  <path d="M485 332H540V284H576" class="line"/>
+  <path d="M485 332H540V364H576" class="line"/>
+  <path d="M485 332H540V444H576" class="line"/>
+  <path d="M485 332H540V524H576" class="line"/>
+  <path d="M485 332H540V610H576" class="line"/>
+  <path d="M540 284V610" fill="none" stroke="#aab5c4" stroke-width="1.5" stroke-dasharray="5 5"/>
+
+  <rect x="580" y="255" width="310" height="58" rx="11" class="green"/>
+  <text x="600" y="279" class="label">Simple + already understood</text>
+  <text x="600" y="300" class="body">Answer directly · no worker handoff</text>
+  <rect x="580" y="335" width="310" height="58" rx="11" class="blue"/>
+  <text x="600" y="359" class="label">Bounded, low-risk, easy to check</text>
+  <text x="600" y="380" class="body">Quick worker · Haiku</text>
+  <rect x="580" y="415" width="310" height="58" rx="11" class="amber"/>
+  <text x="600" y="439" class="label">Routine implementation / debugging</text>
+  <text x="600" y="460" class="body">Coding worker · Sonnet</text>
+  <rect x="580" y="495" width="310" height="58" rx="11" class="rose"/>
+  <text x="600" y="519" class="label">Complex, high-impact, hard to verify</text>
+  <text x="600" y="540" class="body">Deep worker · Opus</text>
+  <rect x="580" y="575" width="310" height="70" rx="11" class="blue"/>
+  <text x="600" y="599" class="label">Exceptionally long autonomous task</text>
+  <text x="600" y="620" class="body">Ask first: approved → Fable</text>
+  <text x="600" y="638" class="small">No / no reply → Opus · Fable may use extra credits</text>
+
+  <path d="M890 284H918V682H893" class="linegreen"/>
+  <path d="M890 364H918" class="linegreen"/>
+  <path d="M890 444H918" class="linegreen"/>
+  <path d="M890 524H918" class="linegreen"/>
+  <path d="M890 610H918" class="linegreen"/>
+  <rect x="580" y="658" width="310" height="48" rx="11" class="node"/>
+  <text x="735" y="646" text-anchor="middle" class="label">Acceptance check</text>
+  <text x="735" y="697" text-anchor="middle" class="tiny">Pass: finish · Fail: one targeted escalation</text>
+
+  <rect x="1000" y="180" width="540" height="545" rx="18" class="panel"/>
+  <text x="1028" y="218" class="section">2 · Where tokens are counted</text>
+  <text x="1028" y="242" class="small">Count every request needed to finish, not only the first model call.</text>
+
+  <rect x="1030" y="270" width="480" height="178" rx="13" fill="#f7f9fc" stroke="#d9e0ea"/>
+  <text x="1052" y="299" class="label">Fixed-model baseline</text>
+  <text x="1052" y="326" class="body">Input tokens (uncached)</text><text x="1468" y="326" text-anchor="end" class="body num">Bᵢ = ____</text>
+  <text x="1052" y="350" class="body">Cache-read tokens</text><text x="1468" y="350" text-anchor="end" class="body num">B꜀ᵣ = ____</text>
+  <text x="1052" y="374" class="body">Cache-write tokens</text><text x="1468" y="374" text-anchor="end" class="body num">B꜀w = ____</text>
+  <text x="1052" y="398" class="body">Output tokens</text><text x="1468" y="398" text-anchor="end" class="body num">Bₒ = ____</text>
+  <path d="M1052 410H1485" stroke="#d9e0ea"/>
+  <text x="1052" y="434" class="label">Baseline total: B = Bᵢ + B꜀ᵣ + B꜀w + Bₒ</text>
+
+  <rect x="1030" y="458" width="480" height="242" rx="13" fill="#edf2ff" stroke="#aab9ef"/>
+  <text x="1052" y="486" class="label">Adaptive route · add every stage used</text>
+  <text x="1052" y="516" class="body">Main session / routing calls</text><text x="1468" y="516" text-anchor="end" class="body num">R = ____</text>
+  <text x="1052" y="546" class="body">Workers, including escalation + retries</text><text x="1468" y="546" text-anchor="end" class="body num">W = ____</text>
+  <text x="1052" y="576" class="body">Verification calls</text><text x="1468" y="576" text-anchor="end" class="body num">V = ____</text>
+  <text x="1052" y="606" class="small">Each subtotal includes input, cache-read, cache-write, and output.</text>
+  <text x="1052" y="626" class="tiny">Count each model call once; handoffs are already in worker input.</text>
+  <path d="M1052 638H1485" stroke="#c9d3f3"/>
+  <text x="1052" y="663" class="label">Adaptive total: A = R + W + V</text>
+  <text x="1052" y="684" class="tiny">Retries and follow-up tokens are included in those totals.</text>
+
+  <rect x="60" y="750" width="1480" height="250" rx="18" class="panel"/>
+  <text x="88" y="790" class="section">3 · Compare like with like</text>
+  <text x="88" y="816" class="small">Run the same representative tasks, with equivalent starting context and acceptance criteria. Compare only runs that pass the same quality bar.</text>
+  <rect x="95" y="850" width="400" height="94" rx="13" fill="#f7f9fc" stroke="#d9e0ea"/>
+  <text x="120" y="879" class="label">Fixed model</text>
+  <text x="120" y="909" class="body">B = ____ tokens</text>
+  <rect x="525" y="850" width="400" height="94" rx="13" fill="#edf2ff" stroke="#aab9ef"/>
+  <text x="550" y="879" class="label">Adaptive router</text>
+  <text x="550" y="909" class="body">A = ____ tokens</text>
+  <path d="M495 897H520" class="lineblue"/>
+  <path d="M925 897H960" class="linegreen"/>
+  <rect x="965" y="842" width="520" height="110" rx="14" fill="#eaf7f1" stroke="#59a987" stroke-width="1.5"/>
+  <text x="990" y="874" class="label">Tokens saved = B − A</text>
+  <text x="990" y="905" class="body">Percent saved = 100 × (B − A) ÷ B</text>
+  <text x="990" y="932" class="small">If the result is negative, routing used more tokens.</text>
+  <text x="88" y="979" class="small">Quality gate: same required pass rate first. Report task count and any failures alongside token savings; don't trade correctness for a lower token total.</text>
+
+  <text x="60" y="1035" class="tiny">The local hook logs dispatches and final-request usage only; full-run totals require OpenTelemetry. Claim savings only after a paired quality pass.</text>
+</svg>

@@ -1,0 +1,68 @@
+---
+name: model-router
+description: Route Claude Code work to the least expensive suitable subagent, escalating only when risk or evidence warrants it. Use for implementation, research, debugging, and review tasks where model efficiency matters.
+---
+
+# Model router
+
+Invoke `/model-router` when you want this policy applied. A skill is guidance for Claude, not an enforcement hook: Claude may still answer directly, and subagent model aliases must be supported by the active provider. For mandatory routing, a host-level router or gateway is needed.
+
+Choose the route before delegating. Do not call a separate model just to classify an ordinary task; use the request and current context. The purpose is to minimize total effort and cost while meeting the task's acceptance criteria, not to minimize output tokens at the expense of correctness. Count the routing call, worker call, handoff, retries, and verification as part of the total cost. Use the built-in Agent tool's requested model field so the selected worker tier is explicit; model aliases are provider-dependent.
+
+## Route selection
+
+- **Quick worker (Haiku):** bounded, low-risk work with clear instructions: locate a symbol, summarize a short file, make a mechanical change, or answer a straightforward question from supplied context.
+- **Coding worker (Sonnet):** ordinary implementation, focused debugging, moderate research, or tasks needing a few dependent steps.
+- **Deep worker (Opus):** ambiguous requirements, architecture, difficult root-cause analysis, security-sensitive changes, broad refactors, or work where a wrong answer is expensive.
+- **Fable worker (Fable):** exceptionally long, open-ended autonomous work that is likely to benefit from sustained investigation and self-verification. Before selecting Fable, ask the user for explicit permission unless they have already approved Fable for the current scope. If permission is declined, not given, or unavailable, route to the Opus deep worker. Never launch Fable while awaiting an answer.
+- **No delegation:** answer directly when the main session already has enough context and delegation would duplicate work or add handoff overhead.
+
+## Stop before routing when overhead exceeds value
+
+- Keep one-step answers, tiny edits, and work already fully understood in the main session.
+- Delegate only a bounded subtask whose likely work is larger than its handoff and review overhead.
+- Avoid fan-out for dependent work. Parallelize only independent work when latency matters more than duplicated context.
+- Give each worker the smallest sufficient brief; ask for a compact result, not a re-summary of the full conversation.
+- Set a bounded turn budget for workers. If a worker reaches it, inspect the partial result and decide whether a single justified escalation is better than restarting.
+
+When uncertain between two routes, choose the stronger route if the task is high impact or hard to verify. Otherwise start with the cheaper route only if its output can be checked cheaply; if not, use the stronger route. Model aliases are provider-dependent, so use only models available in the active Claude Code provider.
+
+Fable is an opt-in exception, not the automatic next step after Opus. Ask once, state that the task would use Fable, and mention that provider billing/usage-credit behavior may differ. A yes applies only to the stated task unless the user explicitly grants broader permission. A no, no response, unsupported model, or unavailable approval channel means use Opus instead.
+
+## Handoff
+
+Give a worker only the context it needs:
+
+1. Desired outcome.
+2. Relevant files or evidence.
+3. Constraints and things it must not change.
+4. A short, observable definition of done.
+
+Ask for concise findings and changed-file names. Do not ask for a long explanation or repeated summaries.
+
+## Escalation and verification
+
+Escalate at most once by default, and only when a concrete signal appears: the worker reports uncertainty, misses an acceptance criterion, encounters contradictory evidence, cannot resolve a failure, or the task reveals higher risk than expected. Pass forward the failed criterion and relevant evidence; do not restart with the full conversation unless needed. If the stronger route also fails, stop and report the blocker rather than silently looping.
+
+Verify in proportion to risk. Use deterministic checks already available in the project where appropriate. For low-risk, easily checked tasks, inspect the result once rather than launching a second model. For high-impact work, request an independent review focused on likely failure modes. Never claim a result is exact or verified unless evidence supports that claim. Define observable acceptance criteria before delegation and apply the cheapest check that proves them. Do not launch a second model just to restate or summarize a result.
+
+## Token and cost discipline
+
+- Avoid parallel agents unless their work is independent and the time saved justifies duplicated context.
+- Do not delegate a task whose input, output, and reasoning are shorter than the handoff overhead.
+- Keep worker prompts and returned summaries concise; include only relevant context.
+- Avoid switching models mid-task unless the expected quality gain justifies the added context and cache cost.
+- Prefer existing project checks and direct inspection over a model-generated second opinion.
+- If the user explicitly requests a particular model or workflow, follow that request.
+
+## Usage telemetry
+
+The optional project PostToolUse hook logs Agent dispatch metadata locally without storing prompts or worker output. Claude Code's foreground Agent hook response exposes the resolved model and usage for the **final API request only**; it is not the worker's full-run token total. Background launches may have no usage fields. `/model-router-stats` reports those limits and never presents partial request usage as savings. For full session and subagent rollups, use Claude Code's supported OpenTelemetry token/cost counters when configured, then enter equivalent totals for both sides of a paired benchmark in `.claude/model-router-evaluation.md`.
+
+## Calibration
+
+Do not assume this policy saves tokens. To tune it, compare it against the user's normal fixed-model workflow on a representative set of completed tasks. Keep task instructions, starting context, project state, and acceptance criteria comparable. Record per-run input, output, cache-read, and cache-write tokens when available; sum them across the main session, workers, retries, and verification. Also record route/model, total cost when available, task pass/fail, and manual fixes. A route is an improvement only if it preserves the required pass rate and lowers total usage or cost; otherwise revise the route or keep the baseline. Recheck after model/provider changes. Do not claim a measured improvement until these records exist.
+
+## Reporting
+
+Briefly state the route when it affects the workflow. Report the outcome, any check used, and any unresolved uncertainty. Do not claim token savings without measuring comparable tasks with usage data.

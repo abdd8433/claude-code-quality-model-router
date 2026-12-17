@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Model router token calculator</title>
+  <style>
+    :root{color-scheme:light;--ink:#182235;--muted:#536178;--line:#d9e0ea;--paper:#f3f6fa;--panel:#fff;--blue:#4769d8;--green:#16835d;--amber:#765014}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,"Segoe UI",Arial,sans-serif}
+    main{max-width:1100px;margin:0 auto;padding:28px 22px 48px}h1{margin:0;font-size:30px;letter-spacing:-.4px}h2{margin:0 0 8px;font-size:19px}p{margin:6px 0 14px;color:var(--muted)}
+    .hero{margin-bottom:20px}.notice{padding:12px 15px;border:1px solid #e6c47d;border-radius:12px;background:#fff5e5;color:var(--amber);margin:16px 0 20px}
+    .diagram{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:16px;background:#fff;margin:0 0 24px}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    label{display:grid;gap:5px;color:var(--ink);font-size:13px;font-weight:600}input[type=number]{width:100%;min-height:42px;padding:8px 10px;border:1px solid #aab5c4;border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-variant-numeric:tabular-nums}
+    input:focus-visible,button:focus-visible{outline:3px solid #90a5ef;outline-offset:2px}.hint{font-size:12px;color:var(--muted);font-weight:400}
+    .gate{display:flex;align-items:flex-start;gap:10px;margin:18px 0 4px;padding:13px;border-radius:10px;background:#f7f9fc;color:var(--ink)}.gate input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--blue)}
+    .results{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:16px}.result{padding:14px;border-radius:12px;background:#f7f9fc}.result.primary{background:#eaf7f1}.result span{display:block;color:var(--muted);font-size:12px}.result strong{display:block;margin-top:5px;font-size:23px;font-variant-numeric:tabular-nums}.result.primary strong{color:var(--green)}
+    #status{min-height:24px;margin:12px 0 0;font-size:13px;color:var(--muted)}#status.error{color:#a52a1f}
+    .fine{font-size:12px}.formula{padding:12px 14px;background:#f7f9fc;border-radius:10px;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+    @media(max-width:700px){main{padding:20px 14px 36px}.grid{grid-template-columns:1fr}.results{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:25px}}
+    @media(max-width:400px){.fields{grid-template-columns:1fr}.results{grid-template-columns:1fr 1fr}.result strong{font-size:19px}}
+  </style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <h1>Model router: token flow and savings</h1>
+    <p>See which model handles each kind of task, then compare total tokens against your fixed-model baseline.</p>
+  </header>
+  <div class="notice"><strong>No run data is loaded.</strong> The project hook records dispatches and only the worker's final API request usage. For full-run totals, use OpenTelemetry or provider-reported totals; claim savings only for matched runs that pass the same quality bar.</div>
+  <img class="diagram" src="./model-router-token-flow.svg" alt="Task routing to direct response, Haiku, Sonnet, Opus, or permission-gated Fable; followed by acceptance checks and token accounting." />
+
+  <section class="panel" aria-labelledby="calculator-title">
+    <h2 id="calculator-title">Calculate observed token savings</h2>
+    <p>Enter totals summed across every model call in the run. Include the main session, workers, retries, and verification exactly once.</p>
+    <div class="grid">
+      <section aria-labelledby="baseline-title">
+        <h2 id="baseline-title">Fixed-model baseline</h2>
+        <p class="hint">All calls in the normal workflow, including follow-ups.</p>
+        <div class="fields">
+          <label>Uncached input tokens<input inputmode="numeric" type="number" min="0" step="1" id="b-input" placeholder="Enter count"></label>
+          <label>Cache-read tokens<input inputmode="numeric" type="number" min="0" step="1" id="b-read" placeholder="Enter count"></label>
+          <label>Cache-write tokens<input inputmode="numeric" type="number" min="0" step="1" id="b-write" placeholder="Enter count"></label>
+          <label>Output tokens<input inputmode="numeric" type="number" min="0" step="1" id="b-output" placeholder="Enter count"></label>
+        </div>
+      </section>
+      <section aria-labelledby="adaptive-title">
+        <h2 id="adaptive-title">Adaptive router</h2>
+        <p class="hint">For each role, sum input + cache-read + cache-write + output across its calls.</p>
+        <div class="fields">
+          <label>Main session / routing calls<input inputmode="numeric" type="number" min="0" step="1" id="a-main" placeholder="Enter total"></label>
+          <label>Workers, including retries/escalation<input inputmode="numeric" type="number" min="0" step="1" id="a-workers" placeholder="Enter total"></label>
+          <label>Verification calls<input inputmode="numeric" type="number" min="0" step="1" id="a-verify" placeholder="Enter total"></label>
+          <label>Matched task count<input inputmode="numeric" type="number" min="1" step="1" id="tasks" placeholder="Enter count"></label>
+        </div>
+      </section>
+    </div>
+    <label class="gate"><input type="checkbox" id="quality"><span>These are paired runs of the same tasks, and both meet the same required pass-rate / acceptance criteria.</span></label>
+    <div class="results" aria-live="polite">
+      <div class="result"><span>Baseline total</span><strong id="baseline-total">—</strong></div>
+      <div class="result"><span>Adaptive total</span><strong id="adaptive-total">—</strong></div>
+      <div class="result primary"><span>Tokens saved</span><strong id="saved-total">—</strong></div>
+      <div class="result primary"><span>Percent saved</span><strong id="saved-percent">—</strong></div>
+      <div class="result primary"><span>Saved per task</span><strong id="saved-per-task">—</strong></div>
+    </div>
+    <p id="status" role="status">Enter all usage totals and task count to calculate.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="rules-title">
+    <h2 id="rules-title">How the comparison is counted</h2>
+    <div class="formula">One run total = sum of input + cache-read + cache-write + output tokens for every model call. Savings = baseline total − adaptive total.</div>
+    <p class="fine">Handoff text is already part of a worker's input. Retry and escalation calls are counted in the role that made them, so don't add them again. Human permission prompts use no model tokens unless the model itself generated a prompt in a counted call.</p>
+    <p class="fine">A positive number means fewer tokens; a negative number means the router used more. Token savings do not equal dollar savings because models and cached tokens can have different prices. Partial hook usage is not a full run total. Fable remains permission-gated and routes to Opus without approval.</p>
+  </section>
+</main>
+<script>
+  const baselineIds = ["b-input", "b-read", "b-write", "b-output"];
+  const adaptiveIds = ["a-main", "a-workers", "a-verify"];
+  const requiredIds = [...baselineIds, ...adaptiveIds, "tasks"];
+  const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+  const averageFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
+  const valueOf = (id) => {
+    const element = document.getElementById(id);
+    if (element.value.trim() === "") return null;
+    const value = Number(element.value);
+    if (!Number.isSafeInteger(value) || value < 0) throw new Error("Enter whole, non-negative token counts.");
+    return value;
+  };
+  const setText = (id, value) => { document.getElementById(id).textContent = value; };
+  const update = () => {
+    const status = document.getElementById("status");
+    status.classList.remove("error");
+    try {
+      const values = Object.fromEntries(requiredIds.map((id) => [id, valueOf(id)]));
+      const baselineReady = baselineIds.every((id) => values[id] !== null);
+      const adaptiveReady = adaptiveIds.every((id) => values[id] !== null);
+      const tasksReady = values.tasks !== null && values.tasks > 0;
+      if (!baselineReady || !adaptiveReady || !tasksReady) {
+        setText("baseline-total", "—"); setText("adaptive-total", "—"); setText("saved-total", "—"); setText("saved-percent", "—"); setText("saved-per-task", "—");
+        status.textContent = "Enter all usage totals and a positive task count to calculate.";
+        return;
+      }
+      const baseline = baselineIds.reduce((sum, id) => sum + values[id], 0);
+      const adaptive = adaptiveIds.reduce((sum, id) => sum + values[id], 0);
+      const saved = baseline - adaptive;
+      setText("baseline-total", numberFormat.format(baseline));
+      setText("adaptive-total", numberFormat.format(adaptive));
+      if (!document.getElementById("quality").checked) {
+        setText("saved-total", "—"); setText("saved-percent", "—"); setText("saved-per-task", "—");
+        status.textContent = "Totals calculated. Confirm the paired task set and same quality bar to report savings.";
+        return;
+      }
+      setText("saved-total", `${saved > 0 ? "+" : ""}${numberFormat.format(saved)}`);
+      setText("saved-percent", baseline === 0 ? "n/a" : `${averageFormat.format((saved / baseline) * 100)}%`);
+      setText("saved-per-task", `${saved > 0 ? "+" : ""}${averageFormat.format(saved / values.tasks)}`);
+      status.textContent = saved >= 0 ? "Quality gate confirmed. Positive savings indicate fewer tokens." : "Quality gate confirmed. The adaptive route used more tokens for this sample.";
+    } catch (error) {
+      setText("saved-total", "—"); setText("saved-percent", "—"); setText("saved-per-task", "—");
+      status.textContent = error.message; status.classList.add("error");
+    }
+  };
+  document.querySelectorAll("input").forEach((input) => input.addEventListener("input", update));
+  document.getElementById("quality").addEventListener("change", update);
+</script>
+</body>
+</html>

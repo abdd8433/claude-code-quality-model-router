@@ -1,0 +1,87 @@
+# Claude Code Model Router: Token-Efficient, Quality-First Routing
+
+An adaptive Claude Code model router and token-saving skill for choosing the least expensive suitable subagent model without lowering task quality. It routes work across Haiku, Sonnet, Opus, and consent-gated Fable, avoids a separate classifier-model call, and escalates only when evidence justifies it.
+
+**Status: early prototype.** The routing policy and usage logger are provided; token savings have not yet been established by a paired benchmark. Claude Code skills guide the main session and do not forcibly switch its model.
+
+If you are looking for a Claude Code token optimization skill, LLM cost router, model selector, or agent model-routing example, this repository provides project-scoped skills, pinned subagents, privacy-conscious dispatch logging, and a quality-first benchmarking method.
+
+## What it does
+
+- Answers directly when delegation would cost more than it saves.
+- Uses Haiku for bounded, low-risk work; Sonnet for routine implementation; and Opus for ambiguous, difficult, or high-impact work.
+- Keeps Fable opt-in. Ask before using it for the current task; if approval is absent, use Opus.
+- Gives workers bounded turn limits, concise handoffs, and observable acceptance criteria.
+- Adds an optional local dispatch ledger and `/model-router-stats` report.
+- Includes a paired-run benchmark guide, a token-flow diagram, and a calculator.
+
+The goal is **quality-adjusted token efficiency**: route simple work cheaply, preserve stronger models for work where mistakes cost more, and count retries and verification in the total. A model router cannot guarantee that every model choice is right; benchmark it against your fixed-model workflow before relying on savings claims.
+
+```mermaid
+flowchart TD
+  A[Task] --> B{Can the main session handle it without a costly handoff?}
+  B -->|Yes| C[Answer directly]
+  B -->|No| D{Risk, difficulty, and checkability}
+  D -->|Bounded and easy to check| E[Haiku worker]
+  D -->|Routine implementation| F[Sonnet worker]
+  D -->|Ambiguous, difficult, high impact| G[Opus worker]
+  D -->|Long autonomous work| H{User approved Fable for this task?}
+  H -->|Yes| I[Fable worker]
+  H -->|No or unanswered| G
+  E --> J[Acceptance check]
+  F --> J
+  G --> J
+  I --> J
+  J -->|Pass| K[Finish]
+  J -->|Concrete failure| L[One targeted escalation]
+```
+
+## Install into a Claude Code project
+
+Use a fresh project copy or inspect the files before merging them into an existing project. The included hook runs only after the project is trusted.
+
+From the root of this repository, copy the agent and skill folders into the target project:
+
+```powershell
+Copy-Item -Recurse .\.claude\agents <target-project>\.claude\agents
+Copy-Item -Recurse .\.claude\skills\model-router <target-project>\.claude\skills\model-router
+Copy-Item -Recurse .\.claude\skills\model-router-stats <target-project>\.claude\skills\model-router-stats
+Copy-Item -Recurse .\.claude\hooks <target-project>\.claude\hooks
+Copy-Item -Recurse .\.claude\scripts <target-project>\.claude\scripts
+```
+
+To enable dispatch logging, merge the `PostToolUse` hook from `.claude/settings.json` into the target project's settings. Do not replace an existing settings file. Start a trusted Claude Code session in that project. Then invoke `/model-router` for routing and `/model-router-stats` for the local report.
+
+The model aliases `haiku`, `sonnet`, `opus`, and `fable` depend on the active Claude Code provider and account. Review custom agents and hooks before trusting a project.
+
+## Token reporting and limits
+
+The hook appends dispatch metadata to `.claude/router-data/dispatches.jsonl`. It does not record prompts, task descriptions, or worker response text, and makes no network call. The ledger is ignored by Git.
+
+Claude Code's foreground Agent hook response exposes the resolved model and token usage for the worker's **final API request only**. Background launches may have no usage fields. `/model-router-stats` labels this data as partial and does not call it savings. For full-run comparisons, configure Claude Code OpenTelemetry or use complete provider-reported usage for every call, including the main session, workers, retries, and verification.
+
+No savings claim is made until the fixed-model baseline and adaptive router pass the same acceptance criteria on the same task set and the complete total usage is lower. See `.claude/model-router-evaluation.md`.
+
+## Why this router
+
+The router makes no extra LLM call just to classify ordinary tasks. It uses the current session's task context, sends bounded work to a pinned subagent model, and keeps Fable behind explicit user consent. Its local ledger records dispatch facts but does not pretend that final-request token counts represent a complete run. The intended comparison is total usage and task pass rate, not model tier or dispatch count alone.
+
+This is a Claude Code project configuration, not a hosted AI gateway. It does not route requests from arbitrary applications or change the main conversation's model automatically.
+
+## Fable approval rule
+
+Fable is never an automatic next step. Ask the user for explicit approval for the current task. If they decline, do not answer, or approval is unavailable, route to Opus. Approval does not carry over to unrelated tasks.
+
+## Contents
+
+- `.claude/skills/model-router/` — task routing policy.
+- `.claude/agents/` — Haiku, Sonnet, Opus, and consent-gated Fable workers.
+- `.claude/settings.json` and `.claude/hooks/` — optional local dispatch telemetry.
+- `.claude/skills/model-router-stats/` and `.claude/scripts/` — usage report.
+- `.claude/model-router-evaluation.md` — paired benchmark method and log template.
+- `outputs/` — flow diagram, interactive calculator, and readiness scorecard.
+
+## License
+
+No license is included. Public visibility alone does not grant permission to reuse, modify, or redistribute this code. Add a license only when the repository owner chooses one.
+
