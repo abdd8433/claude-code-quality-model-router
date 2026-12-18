@@ -2,14 +2,16 @@
 
 An adaptive Claude Code model router and token-saving skill for choosing the least expensive suitable subagent model without lowering task quality. It routes work across Haiku, Sonnet, Opus, and consent-gated Fable, avoids a separate classifier-model call, and escalates only when evidence justifies it.
 
-**Status: early prototype.** The routing policy and usage logger are provided; token savings have not yet been established by a paired benchmark. Claude Code skills guide the main session and do not forcibly switch its model.
+**Status: beta.** The routing policy, usage logger, cost estimation, and cross-platform hooks are provided; token savings have not yet been established by a paired benchmark. Claude Code skills guide the main session and do not forcibly switch its model.
 
 If you are looking for a Claude Code token optimization skill, LLM cost router, model selector, or agent model-routing example, this repository provides project-scoped skills, pinned subagents, privacy-conscious dispatch logging, and a quality-first benchmarking method.
 
 ## What it does
 
 - Answers directly when delegation would cost more than it saves.
+- Prefers forks (`subagent_type: "fork"`) when the parent session already has the context, sharing the prompt cache for dramatically lower cost.
 - Uses Haiku for bounded, low-risk work; Sonnet for routine implementation; and Opus for ambiguous, difficult, or high-impact work.
+- Sets effort levels per tier (low for Haiku, medium for Sonnet, high for Opus/Fable) for additional token savings.
 - Keeps Fable opt-in. Ask before using it for the current task; if approval is absent, use Opus.
 - Gives workers bounded turn limits, concise handoffs, and observable acceptance criteria.
 - Adds an optional local dispatch ledger and `/model-router-stats` report.
@@ -67,7 +69,16 @@ Copy-Item -Recurse .\.claude\scripts <target-project>\.claude\scripts
 
 To enable the Fable approval guard and dispatch logging, merge both the `PreToolUse` and `PostToolUse` hooks from `.claude/settings.json` into the target project's settings. Do not replace an existing settings file. Start a trusted Claude Code session in that project. Then invoke `/model-router` for routing and `/model-router-stats` for the local report. If the Fable approval prompt is denied, route that task to the Opus worker.
 
-The model aliases `haiku`, `sonnet`, `opus`, and `fable` depend on the active Claude Code provider and account. If an alias is unavailable, check the provider's supported model list and move to the next suitable stronger tier; do not silently retry the same unavailable model. Review custom agents and hooks before trusting a project.
+The model aliases `haiku`, `sonnet`, `opus`, and `fable` depend on the active Claude Code provider and account. Current mappings:
+
+| Alias | Model ID |
+|---|---|
+| `haiku` | `claude-haiku-5-5` |
+| `sonnet` | `claude-sonnet-5-5` |
+| `opus` | `claude-opus-5-5` |
+| `fable` | `claude-fable-5-2` |
+
+If an alias is unavailable, check the provider's supported model list and move to the next suitable stronger tier; do not silently retry the same unavailable model. Review custom agents and hooks before trusting a project.
 
 ## Token reporting and limits
 
@@ -91,8 +102,8 @@ Fable is never an automatic next step. Ask the user for explicit approval for th
 
 - `.claude/skills/model-router/` — task routing policy.
 - `.claude/agents/` — Haiku, Sonnet, Opus, and consent-gated Fable workers.
-- `.claude/settings.json` and `.claude/hooks/` — optional local dispatch telemetry.
-- `.claude/skills/model-router-stats/` and `.claude/scripts/` — usage report.
+- `.claude/settings.json` and `.claude/hooks/` — optional local dispatch telemetry (cross-platform: PowerShell + bash).
+- `.claude/skills/model-router-stats/` and `.claude/scripts/` — usage report with cost estimation.
 - `.claude/model-router-evaluation.md` — paired benchmark method and log template.
 - `outputs/` — flow diagram, interactive calculator, and readiness scorecard.
 

@@ -2,6 +2,7 @@
 name: quick-worker
 description: Handles bounded, low-risk lookups and mechanical tasks with clear acceptance criteria. Use when the task is small and easy to verify.
 model: haiku
+effort: low
 maxTurns: 4
 ---
 

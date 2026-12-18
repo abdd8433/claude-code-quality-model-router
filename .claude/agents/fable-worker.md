@@ -2,6 +2,7 @@
 name: fable-worker
 description: Handles exceptionally long, open-ended autonomous work when the user has explicitly approved Fable for this task. Ask permission before using this worker unless approval is already recorded for the same scope.
 model: fable
+effort: high
 maxTurns: 24
 ---
 

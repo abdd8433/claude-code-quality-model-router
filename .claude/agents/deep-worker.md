@@ -2,6 +2,7 @@
 name: deep-worker
 description: Handles ambiguous, high-impact, or technically difficult work such as architecture decisions, hard debugging, security-sensitive changes, and broad refactors.
 model: opus
+effort: high
 maxTurns: 16
 ---
 

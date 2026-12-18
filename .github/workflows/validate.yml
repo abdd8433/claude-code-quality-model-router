@@ -5,10 +5,19 @@ on:
   pull_request:
 
 jobs:
-  validate:
+  validate-windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
       - name: Validate routing assets
         shell: pwsh
         run: pwsh -NoProfile -File tests/Validate-ModelRouter.ps1
+
+  validate-unix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Make scripts executable
+        run: chmod +x tests/validate-model-router.sh .claude/hooks/*.sh .claude/scripts/*.sh plugin/hooks/*.sh plugin/scripts/*.sh
+      - name: Validate routing assets
+        run: bash tests/validate-model-router.sh

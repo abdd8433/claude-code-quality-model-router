@@ -21,6 +21,7 @@ try {
         session_id = $event.session_id
         agent_id = $response.agentId
         worker_type = $event.tool_input.subagent_type
+        worker_name = $event.tool_input.name
         requested_model = $event.tool_input.model
         resolved_model = $response.resolvedModel
         models_used = @($response.modelsUsed)

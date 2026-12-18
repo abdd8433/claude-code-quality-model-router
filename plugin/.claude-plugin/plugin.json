@@ -1,7 +1,7 @@
 {
   "name": "quality-router",
-  "version": "0.1.1",
-  "description": "Quality-first Claude Code model routing for token-efficient subagent work, with explicit Fable consent.",
+  "version": "0.2.0",
+  "description": "Quality-first Claude Code model routing for token-efficient subagent work, with fork-aware routing, effort levels, cost estimation, and cross-platform support.",
   "author": {
     "name": "Min"
   },

@@ -2,6 +2,7 @@
 name: coding-worker
 description: Implements focused, ordinary code changes or debugs a contained issue with a few dependent steps.
 model: sonnet
+effort: medium
 maxTurns: 10
 ---
 

@@ -11,10 +11,11 @@ Choose the route before delegating. Do not call a separate model just to classif
 
 ## Route selection
 
-- **Quick worker (Haiku):** bounded, low-risk work with clear instructions: locate a symbol, summarize a short file, make a mechanical change, or answer a straightforward question from supplied context.
-- **Coding worker (Sonnet):** ordinary implementation, focused debugging, moderate research, or tasks needing a few dependent steps.
-- **Deep worker (Opus):** ambiguous requirements, architecture, difficult root-cause analysis, security-sensitive changes, broad refactors, or work where a wrong answer is expensive.
-- **Fable worker (Fable):** exceptionally long, open-ended autonomous work that is likely to benefit from sustained investigation and self-verification. Before selecting Fable, ask the user for explicit permission unless they have already approved Fable for the current scope. The plugin's PreToolUse guard also asks for approval before a Fable worker call, even if this skill was bypassed. If permission is declined, not given, or unavailable, route to the Opus deep worker. Never launch Fable while awaiting an answer.
+- **Fork (subagent_type: "fork"):** when the worker needs context already in the current session, fork the parent instead of launching a fresh subagent. Forks share the prompt cache, making them dramatically cheaper than fresh workers for related work. Use fresh subagents only for independent work that does not benefit from the parent's accumulated context. A fork inherits the parent's model; override with the `model` field when a different tier is needed.
+- **Quick worker (Haiku):** bounded, low-risk work with clear instructions: locate a symbol, summarize a short file, make a mechanical change, or answer a straightforward question from supplied context. Set effort to `low` or `medium`.
+- **Coding worker (Sonnet):** ordinary implementation, focused debugging, moderate research, or tasks needing a few dependent steps. Set effort to `medium` (default) or `high` for nuanced work.
+- **Deep worker (Opus):** ambiguous requirements, architecture, difficult root-cause analysis, security-sensitive changes, broad refactors, or work where a wrong answer is expensive. Set effort to `high` or `xhigh`.
+- **Fable worker (Fable):** exceptionally long, open-ended autonomous work that is likely to benefit from sustained investigation and self-verification. Before selecting Fable, ask the user for explicit permission unless they have already approved Fable for the current scope. The installed PreToolUse guard also asks for approval before a Fable worker call, even if this skill was bypassed. If permission is declined, not given, or unavailable, route to the Opus deep worker. Never launch Fable while awaiting an answer. Set effort to `high` or above.
 - **No delegation:** answer directly when the main session already has enough context and delegation would duplicate work or add handoff overhead.
 
 ## Stop before routing when overhead exceeds value

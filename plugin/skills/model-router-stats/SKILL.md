@@ -5,12 +5,18 @@ description: Summarize local Claude Code subagent dispatch logs, resolved models
 
 # Model router stats
 
-Run the bundled report against the current project's local dispatch ledger:
+Run the local report script from the project root:
 
+**Windows (PowerShell):**
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "${CLAUDE_PLUGIN_ROOT}/scripts/model-router-stats.ps1" -LogPath "${CLAUDE_PROJECT_DIR}/.claude/router-data/dispatches.jsonl"
+powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/model-router-stats.ps1
 ```
 
-The report shows dispatch count by worker and resolved model, known final-request token totals, and how many dispatches have no usage data. Those token values cover only the final API request in a foreground Agent response; they are not full-run totals. Background launches often have no usage. Do not call the values savings or compare them to a baseline without full, comparable usage accounting and a quality result.
+**macOS / Linux (bash):**
+```bash
+bash .claude/scripts/model-router-stats.sh
+```
 
-The log omits prompts, task descriptions, and worker response text. It stays in the current project and is excluded from version control. Remove the log file to reset it.
+The report reads `.claude/router-data/dispatches.jsonl`. It shows dispatch count by worker and resolved model, known final-request token totals, how many dispatches have no usage data, and approximate cost estimates per model tier. Those token values cover only the final API request in a foreground Agent response; they are not full-run totals. Background launches often have no usage. Do not call the values savings or compare them to a baseline without full, comparable usage accounting and a quality result.
+
+The log omits prompts, task descriptions, and worker response text. It stays local and is excluded from version control. Remove the log file to reset it.
