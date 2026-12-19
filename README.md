@@ -2,7 +2,17 @@
 
 An adaptive Claude Code model router and token-saving skill for choosing the least expensive suitable subagent model without lowering task quality. It routes work across Haiku, Sonnet, Opus, and consent-gated Fable, avoids a separate classifier-model call, and escalates only when evidence justifies it.
 
-**Status: beta.** The routing policy, usage logger, cost estimation, and cross-platform hooks are provided; token savings have not yet been established by a paired benchmark. Claude Code skills guide the main session and do not forcibly switch its model.
+**Status: beta — initial benchmark passed.** The routing policy, usage logger, cost estimation, and cross-platform hooks are provided. An initial benchmark of three representative tasks (bounded lookup → Haiku, code analysis → Sonnet, architecture review → Opus) passed at a 100% rate, each at the routed tier with zero retries. A paired fixed-model cost comparison is pending. Claude Code skills guide the main session and do not forcibly switch its model.
+
+### Benchmark summary
+
+| Task | Routed to | Effort | Passed | Tokens | Duration |
+|------|-----------|--------|--------|-------:|--------:|
+| File count (bounded lookup) | Haiku | low | ✅ | 43,419 | 13s |
+| Explain hook (code analysis) | Sonnet | medium | ✅ | 43,921 | 10s |
+| Architecture review (find gaps) | Opus | high | ✅ | 34,588 | 33s |
+
+Full results in [`.claude/model-router-evaluation.md`](.claude/model-router-evaluation.md). Token counts are per-worker totals, not final-request-only.
 
 If you are looking for a Claude Code token optimization skill, LLM cost router, model selector, or agent model-routing example, this repository provides project-scoped skills, pinned subagents, privacy-conscious dispatch logging, and a quality-first benchmarking method.
 
