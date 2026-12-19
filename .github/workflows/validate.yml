@@ -17,7 +17,95 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - name: Install jq
+        run: sudo apt-get update && sudo apt-get install -y jq
       - name: Make scripts executable
         run: chmod +x tests/validate-model-router.sh .claude/hooks/*.sh .claude/scripts/*.sh plugin/hooks/*.sh plugin/scripts/*.sh
       - name: Validate routing assets
         run: bash tests/validate-model-router.sh
+
+  validate-plugin-structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate plugin manifest
+        run: |
+          jq empty .claude-plugin/marketplace.json
+          jq empty plugin/.claude-plugin/plugin.json
+          jq empty plugin/hooks/hooks.json
+
+          # Version consistency
+          market_ver=$(jq -r '.version' .claude-plugin/marketplace.json)
+          plugin_ver=$(jq -r '.version' plugin/.claude-plugin/plugin.json)
+          meta_ver=$(jq -r '.metadata.version' .claude-plugin/marketplace.json)
+          if [ "$market_ver" != "$plugin_ver" ]; then
+            echo "FAIL: marketplace version ($market_ver) != plugin version ($plugin_ver)"
+            exit 1
+          fi
+          if [ "$market_ver" != "$meta_ver" ]; then
+            echo "FAIL: marketplace version ($market_ver) != metadata.version ($meta_ver)"
+            exit 1
+          fi
+          echo "Plugin versions consistent: $market_ver"
+
+      - name: Validate plugin completeness
+        run: |
+          missing=0
+          for f in \
+            plugin/agents/quick-worker.md \
+            plugin/agents/coding-worker.md \
+            plugin/agents/deep-worker.md \
+            plugin/agents/fable-worker.md \
+            plugin/skills/model-router/SKILL.md \
+            plugin/skills/model-router-stats/SKILL.md \
+            plugin/skills/model-router-aggregate/SKILL.md \
+            plugin/hooks/confirm-fable-use.ps1 \
+            plugin/hooks/confirm-fable-use.sh \
+            plugin/hooks/record-router-usage.ps1 \
+            plugin/hooks/record-router-usage.sh \
+            plugin/hooks/hooks.json \
+            plugin/scripts/model-router-stats.ps1 \
+            plugin/scripts/model-router-stats.sh \
+            plugin/scripts/model-router-export.ps1 \
+            plugin/scripts/model-router-export.sh \
+            plugin/scripts/model-router-import.ps1 \
+            plugin/scripts/model-router-import.sh \
+            plugin/scripts/model-router-aggregate.ps1 \
+            plugin/scripts/model-router-aggregate.sh; do
+            if [ ! -f "$f" ]; then
+              echo "MISSING: $f"
+              missing=$((missing + 1))
+            fi
+          done
+          if [ "$missing" -gt 0 ]; then
+            echo "FAIL: $missing plugin file(s) missing"
+            exit 1
+          fi
+          echo "All plugin files present."
+
+      - name: Verify plugin/project sync
+        run: |
+          drift=0
+          for subpath in \
+            agents/quick-worker.md agents/coding-worker.md agents/deep-worker.md agents/fable-worker.md \
+            skills/model-router/SKILL.md skills/model-router-stats/SKILL.md skills/model-router-aggregate/SKILL.md \
+            hooks/confirm-fable-use.ps1 hooks/confirm-fable-use.sh \
+            hooks/record-router-usage.ps1 hooks/record-router-usage.sh \
+            scripts/model-router-stats.ps1 scripts/model-router-stats.sh \
+            scripts/model-router-export.ps1 scripts/model-router-export.sh \
+            scripts/model-router-import.ps1 scripts/model-router-import.sh \
+            scripts/model-router-aggregate.ps1 scripts/model-router-aggregate.sh; do
+            proj=".claude/$subpath"
+            plug="plugin/$subpath"
+            if [ -f "$proj" ] && [ -f "$plug" ]; then
+              if ! diff -q "$proj" "$plug" >/dev/null 2>&1; then
+                echo "DRIFT: $subpath"
+                drift=$((drift + 1))
+              fi
+            fi
+          done
+          if [ "$drift" -gt 0 ]; then
+            echo "FAIL: $drift file(s) drifted between .claude/ and plugin/"
+            exit 1
+          fi
+          echo "Plugin and project files in sync."

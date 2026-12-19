@@ -3,14 +3,29 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 errors=0
+skipped=0
 
 echo "Validating model router..."
 
+has_jq=false
+if command -v jq &>/dev/null; then has_jq=true; fi
+
 # JSON files must parse
 for f in .claude-plugin/marketplace.json .claude/settings.json plugin/.claude-plugin/plugin.json plugin/hooks/hooks.json; do
-  if ! jq empty "$root/$f" 2>/dev/null; then
-    echo "FAIL: $f is not valid JSON"
-    errors=$((errors + 1))
+  if [ "$has_jq" = true ]; then
+    if ! jq empty "$root/$f" 2>/dev/null; then
+      echo "FAIL: $f is not valid JSON"
+      errors=$((errors + 1))
+    fi
+  elif python -c "import json" 2>/dev/null || python3 -c "import json" 2>/dev/null; then
+    py_cmd="python"
+    python -c "import json" 2>/dev/null || py_cmd="python3"
+    if ! $py_cmd -c "import json,sys; json.load(open(sys.argv[1]))" "$root/$f" 2>/dev/null; then
+      echo "FAIL: $f is not valid JSON"
+      errors=$((errors + 1))
+    fi
+  else
+    skipped=$((skipped + 1))
   fi
 done
 
@@ -47,14 +62,16 @@ if ! echo "$router" | grep -qi 'route to the Opus'; then
   errors=$((errors + 1))
 fi
 
-# Telemetry hook must not persist prompt or response text
+# Telemetry hook must not persist prompt or response text (check record block only, ignore comments)
 hook=$(cat "$root/plugin/hooks/record-router-usage.ps1")
-if echo "$hook" | grep -qiE 'prompt|response_text|tool_input\.description|tool_response\.content'; then
+record_block=$(echo "$hook" | sed -n '/\$record\s*=\s*\[ordered\]@{/,/^[[:space:]]*}/p')
+if echo "$record_block" | grep -qiE 'prompt|response_text|tool_input\.description|tool_response\.content'; then
   echo "FAIL: Telemetry hook must not persist prompt or response text"
   errors=$((errors + 1))
 fi
 hook_sh=$(cat "$root/plugin/hooks/record-router-usage.sh")
-if echo "$hook_sh" | grep -qiE '\.prompt|\.description.*tool_input|\.content.*tool_response'; then
+record_block_sh=$(echo "$hook_sh" | sed -n '/jq -c/,/2>\/dev\/null/p')
+if echo "$record_block_sh" | grep -qiE '\.prompt|\.description|tool_response\.content'; then
   echo "FAIL: Bash telemetry hook must not persist prompt or response text"
   errors=$((errors + 1))
 fi
@@ -73,9 +90,9 @@ for agent in quick-worker coding-worker deep-worker fable-worker; do
   fi
 done
 
-# Fable consent guard functional tests (bash)
+# Fable consent guard functional tests (bash) — requires jq
 fable_hook="$root/plugin/hooks/confirm-fable-use.sh"
-if [ -x "$fable_hook" ] || chmod +x "$fable_hook" 2>/dev/null; then
+if [ "$has_jq" = true ] && { [ -x "$fable_hook" ] || chmod +x "$fable_hook" 2>/dev/null; }; then
   # Fable worker call must trigger approval
   fable_result=$(echo '{"tool_name":"Agent","tool_input":{"subagent_type":"quality-router:fable-worker","model":"fable"}}' | bash "$fable_hook" 2>/dev/null) || true
   if ! echo "$fable_result" | grep -q '"permissionDecision":"ask"'; then
@@ -103,11 +120,14 @@ if [ -x "$fable_hook" ] || chmod +x "$fable_hook" 2>/dev/null; then
     echo "FAIL: Bash Fable guard must not affect non-Agent tools"
     errors=$((errors + 1))
   fi
+elif [ "$has_jq" = false ]; then
+  echo "SKIP: Fable guard functional tests (jq not installed)"
+  skipped=$((skipped + 1))
 fi
 
-# Bash telemetry hook functional test
+# Bash telemetry hook functional test — requires jq
 usage_hook="$root/plugin/hooks/record-router-usage.sh"
-if [ -x "$usage_hook" ] || chmod +x "$usage_hook" 2>/dev/null; then
+if [ "$has_jq" = true ] && { [ -x "$usage_hook" ] || chmod +x "$usage_hook" 2>/dev/null; }; then
   tmpdir=$(mktemp -d)
   export CLAUDE_PROJECT_DIR="$tmpdir"
   sample_event='{"tool_name":"Agent","session_id":"test-session","tool_input":{"subagent_type":"coding-worker","name":"test-task","model":"sonnet"},"tool_response":{"agentId":"agent-x","resolvedModel":"claude-sonnet-5-5","modelsUsed":["claude-sonnet-5-5"],"status":"completed","totalDurationMs":5000,"totalToolUseCount":3,"totalTokens":8000,"usage":{"input_tokens":5000,"output_tokens":3000,"cache_creation_input_tokens":100,"cache_read_input_tokens":2000}}}'
@@ -132,6 +152,9 @@ if [ -x "$usage_hook" ] || chmod +x "$usage_hook" 2>/dev/null; then
   fi
   rm -rf "$tmpdir"
   unset CLAUDE_PROJECT_DIR
+elif [ "$has_jq" = false ]; then
+  echo "SKIP: Telemetry hook functional tests (jq not installed)"
+  skipped=$((skipped + 1))
 fi
 
 # Stats script fixture test
@@ -150,7 +173,7 @@ fi
 
 # Plugin/project sync check
 sync_errors=0
-for subpath in agents/quick-worker.md agents/coding-worker.md agents/deep-worker.md agents/fable-worker.md skills/model-router/SKILL.md skills/model-router-stats/SKILL.md hooks/confirm-fable-use.ps1 hooks/confirm-fable-use.sh hooks/record-router-usage.ps1 hooks/record-router-usage.sh scripts/model-router-stats.ps1 scripts/model-router-stats.sh; do
+for subpath in agents/quick-worker.md agents/coding-worker.md agents/deep-worker.md agents/fable-worker.md skills/model-router/SKILL.md skills/model-router-stats/SKILL.md skills/model-router-aggregate/SKILL.md hooks/confirm-fable-use.ps1 hooks/confirm-fable-use.sh hooks/record-router-usage.ps1 hooks/record-router-usage.sh scripts/model-router-stats.ps1 scripts/model-router-stats.sh scripts/model-router-export.ps1 scripts/model-router-export.sh scripts/model-router-import.ps1 scripts/model-router-import.sh scripts/model-router-aggregate.ps1 scripts/model-router-aggregate.sh; do
   project_file="$root/.claude/$subpath"
   plugin_file="$root/plugin/$subpath"
   if [ -f "$project_file" ] && [ -f "$plugin_file" ]; then
@@ -167,4 +190,8 @@ if [ "$errors" -gt 0 ]; then
   exit 1
 fi
 
-echo "Model router validation passed."
+if [ "$skipped" -gt 0 ]; then
+  echo "Model router validation passed ($skipped check(s) skipped — install jq for full coverage)."
+else
+  echo "Model router validation passed."
+fi

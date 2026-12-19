@@ -130,12 +130,19 @@ $syncPaths = @(
     'agents/fable-worker.md',
     'skills/model-router/SKILL.md',
     'skills/model-router-stats/SKILL.md',
+    'skills/model-router-aggregate/SKILL.md',
     'hooks/confirm-fable-use.ps1',
     'hooks/confirm-fable-use.sh',
     'hooks/record-router-usage.ps1',
     'hooks/record-router-usage.sh',
     'scripts/model-router-stats.ps1',
-    'scripts/model-router-stats.sh'
+    'scripts/model-router-stats.sh',
+    'scripts/model-router-export.ps1',
+    'scripts/model-router-export.sh',
+    'scripts/model-router-import.ps1',
+    'scripts/model-router-import.sh',
+    'scripts/model-router-aggregate.ps1',
+    'scripts/model-router-aggregate.sh'
 )
 foreach ($subpath in $syncPaths) {
     $projectFile = Join-Path $root ".claude/$subpath"

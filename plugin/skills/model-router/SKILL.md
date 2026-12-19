@@ -81,6 +81,8 @@ The optional project PostToolUse hook logs Agent dispatch metadata locally witho
 
 Do not assume this policy saves tokens. To tune it, compare it against the user's normal fixed-model workflow on a representative set of completed tasks. Keep task instructions, starting context, project state, and acceptance criteria comparable. Record per-run input, output, cache-read, and cache-write tokens when available; sum them across the main session, workers, retries, and verification. Also record route/model, total cost when available, task pass/fail, and manual fixes. A route is an improvement only if it preserves the required pass rate and lowers total usage or cost; otherwise revise the route or keep the baseline. Recheck after model/provider changes. Do not claim a measured improvement until these records exist.
 
+Label each benchmark task with its **ideal tier** — the cheapest model expected to pass. After running, compare the router's chosen tier against the ideal tier and report: correct routing, under-routing (sent to a weaker tier — causes quality loss), and over-routing (sent to a stronger tier — causes unnecessary cost). Run tasks 3–5 times when measuring variance.
+
 ## Reporting
 
 Briefly state the route when it affects the workflow. Report the outcome, any check used, and any unresolved uncertainty. Do not claim token savings without measuring comparable tasks with usage data.

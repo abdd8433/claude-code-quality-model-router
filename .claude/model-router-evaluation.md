@@ -6,11 +6,12 @@ Fable is excluded from automatic routing. Test it only after explicit user permi
 
 ## Compare fairly
 
-1. Select representative tasks with clear acceptance criteria and a way to judge success.
-2. Run each task once with the normal fixed-model workflow and once with the adaptive router. Keep the task prompt, starting context, repository state, and acceptance criteria equivalent.
+1. Select representative tasks with clear acceptance criteria and a way to judge success. Label each task with its **ideal tier** — the cheapest model tier expected to pass.
+2. Run each task once with the normal fixed-model workflow and once with the adaptive router. Keep the task prompt, starting context, repository state, and acceptance criteria equivalent. For statistical power, repeat each task 3–5 times.
 3. Record all model usage, including classification, worker calls, retries, and verification. Capture input, output, cache-read, and cache-write tokens per call when available. Handoffs are already part of request inputs; retries are extra calls whose usage is summed once. Do not add handoff or retry estimates a second time. If exact token data is unavailable, record provider-reported cost and mark token counts unavailable.
 4. Compare pass rate first. Compare total tokens/cost and repair effort only among approaches that meet the required quality bar.
 5. Change one routing rule at a time and repeat. Keep the simpler baseline when the router does not improve quality-adjusted total cost.
+6. Track **routing accuracy**: compare the router's chosen tier against the ideal tier. Report under-routing (sent to a weaker tier than needed), over-routing (sent to a stronger tier than needed), and correct routing rates. Under-routing causes quality loss; over-routing causes unnecessary cost.
 
 ## Run log — initial benchmark (2026-12-18)
 
@@ -87,12 +88,41 @@ Baseline would also use Sonnet — no cost difference. All passed.
 
 **Key finding:** The router's value is in the Haiku tier — 92% savings on simple tasks with no quality loss. For a workload dominated by lookups and simple tasks (typical), the blended savings are significant. The Opus tier is intentionally more expensive because it delivers deeper analysis on high-stakes tasks. Users who do not need Opus-tier depth should tune routing to keep more tasks on Sonnet.
 
+### Routing accuracy
+
+Each task was labeled with an ideal tier (cheapest model expected to pass).
+
+| # | Task type | Ideal tier | Routed to | Accuracy |
+|---|---|---|---|---|
+| 1–7 | Bounded lookups | Haiku | Haiku | Correct |
+| 10, 12, 14 | Analysis / generation | Sonnet | Sonnet | Correct |
+| 16–20 | Deep review / architecture | Opus | Opus | Correct |
+
+**Routing confusion matrix:**
+
+| | Routed Haiku | Routed Sonnet | Routed Opus |
+|---|---:|---:|---:|
+| **Ideal Haiku** | 7 | 0 | 0 |
+| **Ideal Sonnet** | 0 | 3 | 0 |
+| **Ideal Opus** | 0 | 0 | 5 |
+
+**Accuracy: 15/15 (100%).** No under-routing (quality loss) or over-routing (unnecessary cost) detected. Note: tasks were designed with clear tier boundaries; real-world ambiguous tasks may show lower accuracy.
+
+### Variance measurement (3 repetitions per task)
+
+| Task | Tier | Rep 1 tokens | Rep 2 tokens | Rep 3 tokens | Mean | CV | All correct? |
+|---|---|---:|---:|---:|---:|---|---|
+| Count .md lines | Haiku | 47,981 | 47,944 | 48,201 | 48,042 | 0.3% | Yes (839) |
+| Explain dispatch flow | Sonnet | 51,433 | 51,440 | 51,555 | 51,476 | 0.1% | Yes |
+
+Token usage is highly stable across runs (CV < 1%), dominated by fixed context overhead. Answer correctness was deterministic for the factual task and consistently accurate for the analysis task.
+
 ### Limitations
 
 - Token counts are subagent_tokens (per-worker total), not split by input/output/cache.
 - Cost estimates use approximate blended rates, not exact per-request billing.
-- n=20 is a functional validation, not a statistically powered study. See §Compare fairly for rigorous methodology.
-- Run-to-run variance not measured (single execution per task).
+- n=20 is a functional validation with routing accuracy tracking and variance measurement. For statistically powered claims (confidence intervals on pass rates, cost deltas), see §Compare fairly.
+- Variance measured on 2 tasks × 3 reps. Extend to all tiers and task types for production benchmarking.
 
 ## Notes
 
