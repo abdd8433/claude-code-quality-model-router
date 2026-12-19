@@ -35,18 +35,20 @@ jobs:
           jq empty plugin/hooks/hooks.json
 
           # Version consistency
-          market_ver=$(jq -r '.version' .claude-plugin/marketplace.json)
-          plugin_ver=$(jq -r '.version' plugin/.claude-plugin/plugin.json)
+          # marketplace.json has version at .plugins[0].version and .metadata.version
+          # plugin.json has version at .version
+          plugin_entry_ver=$(jq -r '.plugins[0].version' .claude-plugin/marketplace.json)
+          plugin_json_ver=$(jq -r '.version' plugin/.claude-plugin/plugin.json)
           meta_ver=$(jq -r '.metadata.version' .claude-plugin/marketplace.json)
-          if [ "$market_ver" != "$plugin_ver" ]; then
-            echo "FAIL: marketplace version ($market_ver) != plugin version ($plugin_ver)"
+          if [ "$plugin_entry_ver" != "$plugin_json_ver" ]; then
+            echo "FAIL: marketplace plugin version ($plugin_entry_ver) != plugin.json version ($plugin_json_ver)"
             exit 1
           fi
-          if [ "$market_ver" != "$meta_ver" ]; then
-            echo "FAIL: marketplace version ($market_ver) != metadata.version ($meta_ver)"
+          if [ "$plugin_entry_ver" != "$meta_ver" ]; then
+            echo "FAIL: marketplace plugin version ($plugin_entry_ver) != metadata.version ($meta_ver)"
             exit 1
           fi
-          echo "Plugin versions consistent: $market_ver"
+          echo "Plugin versions consistent: $plugin_entry_ver"
 
       - name: Validate plugin completeness
         run: |
