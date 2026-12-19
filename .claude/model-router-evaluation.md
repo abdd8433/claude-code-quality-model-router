@@ -1,6 +1,6 @@
 # Model router evaluation
 
-Status: **not benchmarked**. A local hook now records Agent dispatches and any final-request usage Claude exposes. No representative paired task set or full-run usage totals have been collected yet.
+Status: **initial benchmark complete**. Three representative tasks were run through the adaptive router on 2026-12-18. All passed at the routed tier. Full-run token totals below are from the Agent tool's subagent_tokens field (complete per-worker, but excludes the main session's own usage). A paired fixed-model comparison has not yet been run.
 
 Fable is excluded from automatic routing. Test it only after explicit user permission for the benchmark run. If permission is not granted, use Opus as the deep-task comparison. Record any Fable-specific billing or usage-credit data separately when the provider reports it.
 
@@ -11,6 +11,29 @@ Fable is excluded from automatic routing. Test it only after explicit user permi
 3. Record all model usage, including classification, worker calls, retries, and verification. Capture input, output, cache-read, and cache-write tokens per call when available. Handoffs are already part of request inputs; retries are extra calls whose usage is summed once. Do not add handoff or retry estimates a second time. If exact token data is unavailable, record provider-reported cost and mark token counts unavailable.
 4. Compare pass rate first. Compare total tokens/cost and repair effort only among approaches that meet the required quality bar.
 5. Change one routing rule at a time and repeat. Keep the simpler baseline when the router does not improve quality-adjusted total cost.
+
+## Run log — initial benchmark (2026-12-18)
+
+| Task ID | Task | Routed to | Effort | Passed? | Subagent tokens | Duration | Tool uses | Retries |
+|---|---|---|---|---|---:|---:|---:|---:|
+| bench-1 | Count repo files (bounded lookup) | Haiku | low | Yes (43 files, correct) | 43,419 | 13s | 1 | 0 |
+| bench-2 | Explain confirm-fable-use.ps1 (code analysis) | Sonnet | medium | Yes (accurate, thorough) | 43,921 | 10s | 1 | 0 |
+| bench-3 | Review routing architecture (find gaps) | Opus | high | Yes (found 2 real gaps, both fixed) | 34,588 | 33s | 6 | 0 |
+
+**Pass rate:** 3/3 (100%)
+**Findings from bench-3:** (a) no auto-escalation on turn exhaustion — fixed in `164d60e`; (b) coding-worker effort not overridable — clarified in same commit.
+
+### Observations
+
+- Haiku handled the bounded lookup correctly in 1 tool call. Routing was appropriate.
+- Sonnet produced a complete, accurate explanation. No escalation needed.
+- Opus identified two genuine policy gaps that were subsequently fixed. Justified the stronger tier.
+- Token counts are per-worker totals (subagent_tokens), not final-request-only. They do not include the main session's routing overhead.
+
+### Not yet done
+
+- Paired fixed-model comparison (all 3 tasks on a single model) to measure cost delta.
+- Full session-level token accounting via OpenTelemetry.
 
 ## Run log template
 
