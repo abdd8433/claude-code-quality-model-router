@@ -26,6 +26,8 @@ record=$(printf '%s' "$raw" | jq -c '{
   requested_model: .tool_input.model,
   resolved_model: .tool_response.resolvedModel,
   models_used: (.tool_response.modelsUsed // []),
+  fallback_from: .tool_input.fallback_from,
+  fallback_reason: .tool_input.fallback_reason,
   status: .tool_response.status,
   duration_ms: .tool_response.totalDurationMs,
   tool_use_count: .tool_response.totalToolUseCount,

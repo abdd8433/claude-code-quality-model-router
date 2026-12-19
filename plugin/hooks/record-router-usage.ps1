@@ -25,6 +25,8 @@ try {
         requested_model = $event.tool_input.model
         resolved_model = $response.resolvedModel
         models_used = @($response.modelsUsed)
+        fallback_from = $event.tool_input.fallback_from
+        fallback_reason = $event.tool_input.fallback_reason
         status = $response.status
         duration_ms = $response.totalDurationMs
         tool_use_count = $response.totalToolUseCount

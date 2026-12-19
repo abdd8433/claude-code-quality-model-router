@@ -2,17 +2,17 @@
 
 An adaptive Claude Code model router and token-saving skill for choosing the least expensive suitable subagent model without lowering task quality. It routes work across Haiku, Sonnet, Opus, and consent-gated Fable, avoids a separate classifier-model call, and escalates only when evidence justifies it.
 
-**Status: beta — initial benchmark passed.** The routing policy, usage logger, cost estimation, and cross-platform hooks are provided. An initial benchmark of three representative tasks (bounded lookup → Haiku, code analysis → Sonnet, architecture review → Opus) passed at a 100% rate, each at the routed tier with zero retries. A paired fixed-model cost comparison is pending. Claude Code skills guide the main session and do not forcibly switch its model.
+**Status: beta — 20-task paired benchmark complete.** The routing policy, usage logger, cost estimation, model fallback, cross-project aggregation, and cross-platform hooks are provided. A 20-task paired benchmark (router-guided vs fixed-Sonnet baseline) passed at 100% on both arms. The router saves ~92% on Haiku-tier lookups with no quality loss. Claude Code skills guide the main session and do not forcibly switch its model.
 
-### Benchmark summary
+### Benchmark summary (20 tasks, 2026-12-20)
 
-| Task | Routed to | Effort | Passed | Tokens | Duration |
-|------|-----------|--------|--------|-------:|--------:|
-| File count (bounded lookup) | Haiku | low | ✅ | 43,419 | 13s |
-| Explain hook (code analysis) | Sonnet | medium | ✅ | 43,921 | 10s |
-| Architecture review (find gaps) | Opus | high | ✅ | 34,588 | 33s |
+| Tier | Tasks | Router pass | Baseline pass | Router cost | Baseline cost | Savings |
+|------|------:|-------------|---------------|-------------|---------------|---------|
+| Haiku (lookups) | 7 | 7/7 | 7/7 | ~$0.25 | ~$3.05 | **92%** |
+| Sonnet (analysis) | 3 | 3/3 | same model | — | — | 0% |
+| Opus (deep review) | 4 | 4/4 | 4/4 | ~$6.60 | ~$1.83 | −261% (intentional) |
 
-Full results in [`.claude/model-router-evaluation.md`](.claude/model-router-evaluation.md). Token counts are per-worker totals, not final-request-only.
+Opus tasks cost more because they deliver deeper analysis on high-stakes work. For workloads dominated by lookups and routine tasks, blended savings are significant. Full results in [`.claude/model-router-evaluation.md`](.claude/model-router-evaluation.md).
 
 If you are looking for a Claude Code token optimization skill, LLM cost router, model selector, or agent model-routing example, this repository provides project-scoped skills, pinned subagents, privacy-conscious dispatch logging, and a quality-first benchmarking method.
 

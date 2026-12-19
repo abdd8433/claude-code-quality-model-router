@@ -18,6 +18,23 @@ Choose the route before delegating. Do not call a separate model just to classif
 - **Fable worker (Fable):** exceptionally long, open-ended autonomous work that is likely to benefit from sustained investigation and self-verification. Before selecting Fable, ask the user for explicit permission unless they have already approved Fable for the current scope. The installed PreToolUse guard also asks for approval before a Fable worker call, even if this skill was bypassed. If permission is declined, not given, or unavailable, route to the Opus deep worker. Never launch Fable while awaiting an answer. Set effort to `high` or above.
 - **No delegation:** answer directly when the main session already has enough context and delegation would duplicate work or add handoff overhead.
 
+## Model fallback
+
+**Unavailable** means the dispatch is rejected before the worker produces any output: unknown alias, model not offered, or account restriction. A model-unavailable error surfaces before work starts; if the worker ran and returned a result or partial result, treat it as a task outcome, not a model failure.
+
+**Transient errors** (rate limits, timeouts, 5xx) are not unavailability. Retry the same model once after a short wait. Only treat repeated or non-transient errors as unavailable.
+
+When a model is unavailable, retry once at the next tier:
+
+- Haiku unavailable → Sonnet
+- Sonnet unavailable → Opus
+- Opus unavailable → answer in the main session (do not auto-escalate to Fable)
+- Fable unavailable → Opus (already stated in the Fable rule)
+
+Reuse the original brief; keep the original effort setting unless the new tier's default is higher. When a model becomes unavailable mid-session, treat it as unavailable for all remaining dispatches in that session — route directly to its fallback tier without attempting the original again.
+
+Do not fall back for task failures (wrong output, missed acceptance criteria, worker-reported uncertainty, or exhausted turn budget) — those follow the escalation rule in §Escalation and verification. If the fallback target is also unavailable, stop and report rather than chaining a second fallback. When a fallback occurs, note the original tier and the reason in your report so the dispatch log captures it.
+
 ## Stop before routing when overhead exceeds value
 
 - Keep one-step answers, tiny edits, and work already fully understood in the main session.
