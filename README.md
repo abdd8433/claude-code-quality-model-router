@@ -18,6 +18,8 @@ If you are looking for a Claude Code token optimization skill, LLM cost router, 
 
 ## What it does
 
+**Important:** This router does not automatically change the main conversation's model. It guides Claude Code to delegate tasks to pinned subagents — Opus can advise and Haiku can handle lookups through delegation, but the main session stays on whatever model you started with.
+
 - Answers directly when delegation would cost more than it saves.
 - Prefers forks (`subagent_type: "fork"`) when the parent session already has the context, sharing the prompt cache for dramatically lower cost.
 - Uses Haiku for bounded, low-risk work; Sonnet for routine implementation; and Opus for ambiguous, difficult, or high-impact work.
