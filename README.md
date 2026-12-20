@@ -8,6 +8,9 @@ Instead of running every task on the same model, this plugin guides Claude Code 
 
 **Status: beta.** A 20-task paired benchmark passed at 100% on both arms. Haiku-tier lookups cost ~73% less than the fixed-Sonnet baseline. Dollar estimates are approximate — see [Benchmark details](#benchmark-details) for methodology and limitations.
 
+> **[See the animated walkthrough →](docs/media/router-demo.html)**
+> Download and open in a browser to see the router in action: install → Haiku lookup → Opus advises → Sonnet implements → fallback → stats.
+
 ### Quick start
 
 ```bash
