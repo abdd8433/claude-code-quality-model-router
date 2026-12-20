@@ -47,6 +47,16 @@ When uncertain between two routes, choose the stronger route if the task is high
 
 Fable is an opt-in exception, not the automatic next step after Opus. Ask once, state that the task would use Fable, and mention that provider billing/usage-credit behavior may differ. A yes applies only to the stated task unless the user explicitly grants broader permission. A no, no response, unsupported model, or unavailable approval channel means use Opus instead.
 
+## Multi-step routing: Opus advises, Sonnet implements
+
+For non-trivial work, split planning from implementation:
+
+1. Dispatch the **deep worker (Opus)** to analyze the problem, identify risks, and produce a concrete plan with scoped steps.
+2. For each clearly scoped step, dispatch the **coding worker (Sonnet)** with the plan step, relevant files, and constraints.
+3. After implementation, verify results in the main session or dispatch Opus again for a focused review if the changes are high-risk.
+
+This avoids paying Opus rates for routine implementation while keeping its judgment for decisions that matter. Skip this pattern for work small enough that splitting would add more overhead than it saves.
+
 ## Handoff
 
 Give a worker only the context it needs:
