@@ -181,9 +181,9 @@ The dispatch logger records only operational metadata: model names, token counts
 
 ## Demo
 
-**[Open the animated walkthrough →](docs/media/router-demo.html)**
+**[Open the animated walkthrough →](https://abdd8433.github.io/claude-code-quality-model-router/router-demo.html)**
 
-A 7-scene interactive walkthrough you can open in any browser. It shows the full routing flow using real commands and file references from this repo:
+A 7-scene interactive walkthrough you can view in any browser. It shows the full routing flow using real commands and file references from this repo:
 
 1. **Install** — plugin marketplace setup
 2. **Haiku lookup** — simple question routed to the cheapest tier (~73% savings)
@@ -193,7 +193,7 @@ A 7-scene interactive walkthrough you can open in any browser. It shows the full
 6. **Stats** — `/model-router-stats` output
 7. **Limitations** — what the router does *not* do
 
-Download `docs/media/router-demo.html` and open it locally, or clone the repo and open it from there. Supports auto-play and keyboard navigation (arrow keys).
+Supports auto-play and keyboard navigation (arrow keys).
 
 ## Contributing
 
