@@ -8,9 +8,6 @@ Instead of running every task on the same model, this plugin guides Claude Code 
 
 **Status: beta.** A 20-task paired benchmark passed at 100% on both arms. Haiku-tier lookups cost ~73% less than the fixed-Sonnet baseline. Dollar estimates are approximate — see [Benchmark details](#benchmark-details) for methodology and limitations.
 
-> **[See the animated walkthrough →](docs/media/router-demo.html)**
-> Download and open in a browser to see the router in action: install → Haiku lookup → Opus advises → Sonnet implements → fallback → stats.
-
 ### Quick start
 
 ```bash
@@ -181,6 +178,22 @@ The dispatch logger records only operational metadata: model names, token counts
 | `plugin/` | Plugin distribution package (mirrors `.claude/`) |
 | `tests/` | Validation tests (PS1 + bash) |
 | `outputs/` | Flow diagram, calculator, readiness scorecard |
+
+## Demo
+
+**[Open the animated walkthrough →](docs/media/router-demo.html)**
+
+A 7-scene interactive walkthrough you can open in any browser. It shows the full routing flow using real commands and file references from this repo:
+
+1. **Install** — plugin marketplace setup
+2. **Haiku lookup** — simple question routed to the cheapest tier (~73% savings)
+3. **Opus advises** — ambiguous task gets an architectural plan
+4. **Sonnet implements** — clearly scoped steps dispatched to Sonnet
+5. **Fallback** — Haiku unavailable → automatic escalation to Sonnet
+6. **Stats** — `/model-router-stats` output
+7. **Limitations** — what the router does *not* do
+
+Download `docs/media/router-demo.html` and open it locally, or clone the repo and open it from there. Supports auto-play and keyboard navigation (arrow keys).
 
 ## Contributing
 
