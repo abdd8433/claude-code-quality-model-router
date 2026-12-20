@@ -2,7 +2,7 @@
 
 ## Rating
 
-**9/10 for design coverage; not yet rated on measured savings.** The score covers the implemented policy, usage visibility, privacy, and quality safeguards. It is not a claim that this router has already reduced token use or matched a benchmark.
+**9/10 for design coverage; not yet rated on measured savings.** This is a self-assessment by the project authors, not an independent audit. The score covers the implemented policy, usage visibility, privacy, and quality safeguards. It is not a claim that this router has already reduced token use or matched a benchmark.
 
 | Dimension | Rating | Evidence / limit |
 |---|---:|---|

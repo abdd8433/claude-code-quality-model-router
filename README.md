@@ -1,24 +1,69 @@
-# Claude Code Model Router: Token-Efficient, Quality-First Routing
+# Claude Code Model Router
 
-An adaptive Claude Code model router and token-saving skill for choosing the least expensive suitable subagent model without lowering task quality. It routes work across Haiku, Sonnet, Opus, and consent-gated Fable, avoids a separate classifier-model call, and escalates only when evidence justifies it.
+**Route Claude Code subagent work to the cheapest model that can do the job.**
 
-**Status: beta — 20-task paired benchmark complete.** The routing policy, usage logger, cost estimation, model fallback, cross-project aggregation, and cross-platform hooks are provided. A 20-task paired benchmark (router-guided vs fixed-Sonnet baseline) passed at 100% on both arms. The router saves ~92% on Haiku-tier lookups with no quality loss. Claude Code skills guide the main session and do not forcibly switch its model.
+Instead of running every task on the same model, this plugin guides Claude Code to delegate bounded lookups to Haiku, routine implementation to Sonnet, and difficult or high-stakes work to Opus — without a separate classifier call. Fable requires explicit approval per task.
 
-### Benchmark summary (20 tasks, 2026-12-20)
+**This does not change your main session's model.** It delegates subtasks to pinned subagent workers. Your main conversation stays on whatever model you started with.
 
-| Tier | Tasks | Router pass | Baseline pass | Router cost | Baseline cost | Savings |
-|------|------:|-------------|---------------|-------------|---------------|---------|
-| Haiku (lookups) | 7 | 7/7 | 7/7 | ~$0.25 | ~$3.05 | **92%** |
-| Sonnet (analysis) | 3 | 3/3 | same model | — | — | 0% |
-| Opus (deep review) | 4 | 4/4 | 4/4 | ~$6.60 | ~$1.83 | −261% (intentional) |
+**Status: beta.** A 20-task paired benchmark passed at 100% on both arms. Haiku-tier lookups cost ~73% less than the fixed-Sonnet baseline. Dollar estimates are approximate — see [Benchmark details](#benchmark-details) for methodology and limitations.
 
-Opus tasks cost more because they deliver deeper analysis on high-stakes work. For workloads dominated by lookups and routine tasks, blended savings are significant. Full results in [`.claude/model-router-evaluation.md`](.claude/model-router-evaluation.md).
+### Quick start
 
-If you are looking for a Claude Code token optimization skill, LLM cost router, model selector, or agent model-routing example, this repository provides project-scoped skills, pinned subagents, privacy-conscious dispatch logging, and a quality-first benchmarking method.
+```bash
+# Install the plugin
+claude plugin marketplace add abdd8433/claude-code-quality-model-router
+claude plugin install quality-router@min-model-router
+
+# In any Claude Code session, invoke the routing skill
+/quality-router:model-router
+
+# View local dispatch stats
+/quality-router:model-router-stats
+```
+
+### The Opus-advises, Sonnet-implements pattern
+
+The router supports a workflow where Opus plans and reviews while Sonnet handles implementation:
+
+```
+You: "Plan the refactor of the auth module, then implement it."
+
+Claude (main session): [reads the code, decides this needs Opus-level planning]
+  → Dispatches deep-worker (Opus) to analyze the auth module and produce a plan
+  ← Opus returns: 3-step plan with file list and risk notes
+
+Claude (main session): [reviews the plan, decides implementation is routine]
+  → Dispatches coding-worker (Sonnet) with step 1 of the plan
+  ← Sonnet returns: focused changes to auth/middleware.js
+  → Dispatches coding-worker (Sonnet) with step 2
+  ← Sonnet returns: focused changes to auth/session.js
+
+Claude (main session): [verifies results against the plan]
+```
+
+Opus handles ambiguity and judgment; Sonnet handles clearly scoped work. The router's value is avoiding Opus prices on work Sonnet can do, and avoiding Sonnet prices on work Haiku can do.
+
+## Benchmark details
+
+20 tasks were run with the router and compared against a fixed-Sonnet baseline (2026-12-20). All tasks passed on both arms.
+
+| Tier | Tasks | Both pass? | Router tokens | Baseline tokens | Estimated cost savings |
+|------|------:|------------|---:|---:|---|
+| Haiku (lookups) | 7 | Yes | ~48k each | ~48k each | **~73%** (Haiku 5.5 rates vs Sonnet) |
+| Sonnet (analysis) | 3 | Yes | ~48–99k each | same model | 0% |
+| Opus (deep review) | 4 | Yes | ~37k each | ~51k each | −3.6× (Opus is intentionally more expensive) |
+
+**Limitations you should know:**
+- Token counts are per-worker `subagent_tokens`, not total session usage. Main-session overhead (routing decisions, context) is not included.
+- Dollar estimates assume a 50/50 input/output token split and current Haiku 5.5 / Sonnet 5.5 pricing. Actual costs depend on your input/output ratio and cache hit rate.
+- Tasks had clear tier boundaries. Ambiguous real-world tasks may show lower routing accuracy.
+- The blended cost across all tiers is higher with the router than fixed-Sonnet, because Opus tasks cost more. The savings come specifically from routing simple work to Haiku.
+- This is a functional validation (n=20), not a statistically powered study.
+
+Full methodology, run logs, and variance data: [`.claude/model-router-evaluation.md`](.claude/model-router-evaluation.md).
 
 ## What it does
-
-**Important:** This router does not automatically change the main conversation's model. It guides Claude Code to delegate tasks to pinned subagents — Opus can advise and Haiku can handle lookups through delegation, but the main session stays on whatever model you started with.
 
 - Answers directly when delegation would cost more than it saves.
 - Prefers forks (`subagent_type: "fork"`) when the parent session already has the context, sharing the prompt cache for dramatically lower cost.
@@ -110,14 +155,33 @@ This is a Claude Code project configuration, not a hosted AI gateway. It does no
 
 Fable is never an automatic next step. Ask the user for explicit approval for the current task. If they decline, do not answer, or approval is unavailable, route to Opus. Approval does not carry over to unrelated tasks.
 
+## Privacy
+
+The dispatch logger records only operational metadata: model names, token counts, duration, and status. It **never** stores prompts, task descriptions, file paths, or model responses. It makes no network calls. Logs stay in `.claude/router-data/` (gitignored). See [SECURITY.md](SECURITY.md) for details.
+
+## Limitations
+
+- **Guidance, not enforcement.** The skill is prompt text. Claude may still answer directly or choose a different model. For mandatory routing, you need a host-level gateway.
+- **No main-session model switching.** The router delegates to subagents; it cannot change the model of the conversation it runs in.
+- **Dollar estimates are approximate.** They depend on your input/output ratio, cache hit rate, and current pricing. The stats script uses Haiku 5.5 and Sonnet 5.5 rates.
+- **Model aliases are provider-dependent.** `haiku`, `sonnet`, `opus`, `fable` may resolve to different model IDs depending on your account and provider.
+
 ## Contents
 
-- `.claude/skills/model-router/` — task routing policy.
-- `.claude/agents/` — Haiku, Sonnet, Opus, and consent-gated Fable workers.
-- `.claude/settings.json` and `.claude/hooks/` — optional local dispatch telemetry (cross-platform: PowerShell + bash).
-- `.claude/skills/model-router-stats/` and `.claude/scripts/` — usage report with cost estimation.
-- `.claude/model-router-evaluation.md` — paired benchmark method and log template.
-- `outputs/` — flow diagram, interactive calculator, and readiness scorecard.
+| Path | Purpose |
+|---|---|
+| `.claude/skills/model-router/` | Routing policy skill |
+| `.claude/agents/` | Haiku, Sonnet, Opus, and Fable workers |
+| `.claude/hooks/` | Fable consent guard + dispatch logger (PS1 + bash) |
+| `.claude/scripts/` | Stats, export, import, aggregate scripts |
+| `.claude/model-router-evaluation.md` | Benchmark methodology and results |
+| `plugin/` | Plugin distribution package (mirrors `.claude/`) |
+| `tests/` | Validation tests (PS1 + bash) |
+| `outputs/` | Flow diagram, calculator, readiness scorecard |
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

@@ -48,9 +48,13 @@ All 7 tasks produced correct answers on both arms. Router used Haiku; baseline u
 | 7 | Check .gitignore coverage | ~48,000 | 48,002 | Yes |
 
 **Cost comparison (Haiku tier):**
-- Router (7 × ~48k Haiku tokens): ~$0.25
+
+Using Haiku 5.5 ($0.80/$4.00 per MTok) and Sonnet 5.5 ($3.00/$15.00 per MTok) rates, assuming a 50/50 input/output split (same assumption for both arms):
+- Router (7 × ~48k Haiku tokens): ~$0.81
 - Baseline (7 × ~48.4k Sonnet tokens): ~$3.05
-- **Savings: ~92%** with identical correctness
+- **Savings: ~73%** with identical correctness
+
+Note: actual savings depend on the input/output token ratio. With a higher input ratio (typical for simple lookups), Haiku savings increase because input tokens are cheaper. Cache hits further reduce costs for both arms. The 50/50 assumption overstates output for lookup tasks.
 
 ### Sonnet-tier tasks (analysis and generation)
 
@@ -81,12 +85,16 @@ Baseline would also use Sonnet — no cost difference. All passed.
 
 | Tier | Tasks | Router pass rate | Baseline pass rate | Router cost | Baseline cost | Delta |
 |---|---:|---|---|---|---|---|
-| Haiku (lookups) | 7 | 7/7 | 7/7 | ~$0.25 | ~$3.05 | **−92%** |
+| Haiku (lookups) | 7 | 7/7 | 7/7 | ~$0.81 | ~$3.05 | **−73%** |
 | Sonnet (analysis) | 3 | 3/3 | same model | — | — | 0% |
 | Opus (deep review) | 4 | 4/4 | 4/4 | ~$6.60 | ~$1.83 | +261% |
-| **Blended (14 paired)** | **14** | **14/14** | **14/14** | **~$6.85** | **~$4.88** | **+40%** |
+| **Blended (14 paired)** | **14** | **14/14** | **14/14** | **~$7.41** | **~$4.88** | **+52%** |
 
-**Key finding:** The router's value is in the Haiku tier — 92% savings on simple tasks with no quality loss. For a workload dominated by lookups and simple tasks (typical), the blended savings are significant. The Opus tier is intentionally more expensive because it delivers deeper analysis on high-stakes tasks. Users who do not need Opus-tier depth should tune routing to keep more tasks on Sonnet.
+**Key findings:**
+- The router saves ~73% on Haiku-tier tasks with no quality loss (using Haiku 5.5 rates).
+- The blended cost is higher because Opus tasks cost more. The router's total cost advantage depends on your workload mix — if most tasks are simple lookups, the savings dominate; if most need Opus, the cost increases.
+- Opus is intentionally more expensive because it delivers deeper analysis on high-stakes work.
+- All dollar estimates assume a 50/50 input/output token split. Actual costs depend on the split, cache hit rate, and current pricing.
 
 ### Routing accuracy
 
@@ -123,6 +131,39 @@ Token usage is highly stable across runs (CV < 1%), dominated by fixed context o
 - Cost estimates use approximate blended rates, not exact per-request billing.
 - n=20 is a functional validation with routing accuracy tracking and variance measurement. For statistically powered claims (confidence intervals on pass rates, cost deltas), see §Compare fairly.
 - Variance measured on 2 tasks × 3 reps. Extend to all tiers and task types for production benchmarking.
+
+## Proposed: Opus-advises / Sonnet-implements paired evaluation
+
+The 20-task benchmark tested single-dispatch tasks. It did not test the multi-step pattern where Opus plans and Sonnet implements. To validate the user's preferred workflow:
+
+### Design
+
+**Router arm:** For each task, dispatch Opus to produce a plan, then dispatch Sonnet to implement each step. Record total tokens across all dispatches plus main-session overhead.
+
+**Baseline arm:** Run the same task on fixed-Sonnet from start to finish (planning + implementation in one session). Record total tokens.
+
+### Proposed task set (5 tasks, 3 reps each)
+
+| # | Task | Acceptance criteria |
+|---|---|---|
+| A | Refactor a 50-line function into 3 helpers | Tests still pass, functions are <20 lines each |
+| B | Debug a failing test with unclear root cause | Test passes, root cause explained |
+| C | Add input validation to an endpoint | Validation rejects bad input, existing tests pass |
+| D | Review and fix a security concern | Concern resolved, no new vulnerabilities |
+| E | Plan and implement a new API endpoint | Endpoint works, matches spec, has tests |
+
+### What to record
+
+For each task × arm × rep:
+- Total input tokens, output tokens, cache read tokens (all calls)
+- Number of dispatches
+- Task pass/fail and grading notes
+- Wall-clock time
+- Main-session tokens (routing overhead)
+
+### Prerequisites
+
+This evaluation requires paid API usage. Do not run without explicit approval.
 
 ## Notes
 
